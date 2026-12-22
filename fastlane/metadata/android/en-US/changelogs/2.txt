@@ -1,0 +1,2 @@
+  * add rear camera switch (Thanks to Nicolai Sandow)
+  * add synchronized audio recording using boottime
