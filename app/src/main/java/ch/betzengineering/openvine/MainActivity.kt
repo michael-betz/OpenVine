@@ -105,6 +105,9 @@ class MainActivity : AppCompatActivity() {
     @Volatile
     private var encoder: MediaCodec? = null
     private var encoderSurface: Surface? = null
+
+    // Sits between camera and encoder, turns frames of cameras mounted the other way round
+    private var frameRotator: FrameRotator? = null
     private val encoderExecutor = Executors.newSingleThreadExecutor()
     private val stitchingExecutor = Executors.newSingleThreadExecutor()
 
@@ -608,6 +611,21 @@ class MainActivity : AppCompatActivity() {
         captureSession = null
         cameraDevice?.close()
         cameraDevice = null
+        // Frees the encoder surface for the next camera
+        frameRotator?.release()
+        frameRotator = null
+    }
+
+    /** Where the camera has to send the frames to be recorded */
+    private fun recordingSurface(encSurface: Surface): Surface {
+        frameRotator?.let { return it.inputSurface }
+        return try {
+            FrameRotator(encSurface, WIDTH, HEIGHT, turn = currentCameraOrientation == 180)
+                .also { frameRotator = it }.inputSurface
+        } catch (e: Exception) {
+            Log.e(TAG, "FrameRotator failed, front camera clips will be upside down", e)
+            encSurface
+        }
     }
 
 
@@ -621,7 +639,7 @@ class MainActivity : AppCompatActivity() {
             displayManager.getDisplay(Display.DEFAULT_DISPLAY).rotation
         )
         val previewSurface = Surface(transformedTexture)
-        val encSurface = encoderSurface ?: return
+        val encSurface = recordingSurface(encoderSurface ?: return)
 
         try {
             device.createCaptureSession(
@@ -673,7 +691,10 @@ class MainActivity : AppCompatActivity() {
             muxer =
                 MediaMuxer(outFile.absolutePath, MediaMuxer.OutputFormat.MUXER_OUTPUT_MPEG_4)
             muxerTrackIndex = muxer!!.addTrack(format)
-            muxer!!.setOrientationHint(currentCameraOrientation)
+            muxer!!.setOrientationHint(
+                if (frameRotator != null && currentCameraOrientation == 180) 0
+                else currentCameraOrientation
+            )
             muxer!!.start()
             segmentFile = outFile.absolutePath
             segmentFrameCount = 0

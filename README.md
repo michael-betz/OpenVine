@@ -6,7 +6,7 @@ It records only while you keep the red button pressed. After 6 s have been recor
 This is really just a camera app, there is no external server component. Videos are only stored locally, but can be forwarded to instant messengers or social networks by Androids built in _share_ functionality.
 
 # Bugs
-  * The selfie camera records upside-down. The workaround is to turn your phone by 180 degrees before recording with the selfie camera 🤣
+  * ~~The selfie camera records upside-down. The workaround is to turn your phone by 180 degrees before recording with the selfie camera 🤣~~
 
 # Download
 
